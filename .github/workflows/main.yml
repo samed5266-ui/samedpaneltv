@@ -14,26 +14,73 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Proje Yapisini Kur ve Derle
+      - name: Proje Yapısını Oluştur ve Derle
         run: |
-          # Gerekli klasörleri oluştur
+          # 1. Klasör yapılarını hazırla
           mkdir -p app/src/main/java/com/samed/panel
           mkdir -p app/src/main/res/layout
-          
-          # Dosyaları yerlerine taşı
-          find . -maxdepth 2 -iname "mainactivity.java" -exec cp {} app/src/main/java/com/samed/panel/MainActivity.java \;
-          find . -maxdepth 2 -iname "bootreceiver.java" -exec cp {} app/src/main/java/com/samed/panel/BootReceiver.java \;
-          find . -maxdepth 2 -iname "androidmanifest.xml" -exec cp {} app/src/main/AndroidManifest.xml \;
-          find . -maxdepth 2 -iname "activity_main.xml" -exec cp {} app/src/main/res/layout/activity_main.xml \;
-          
-          # Gradle Wrapper kurulumu yap
-          gradle wrapper --gradle-version 8.5
+
+          # 2. Dosyaları yerlerine kopyala
+          find . -maxdepth 3 -iname "mainactivity.java" -exec cp {} app/src/main/java/com/samed/panel/MainActivity.java \;
+          find . -maxdepth 3 -iname "bootreceiver.java" -exec cp {} app/src/main/java/com/samed/panel/BootReceiver.java \;
+          find . -maxdepth 3 -iname "androidmanifest.xml" -exec cp {} app/src/main/AndroidManifest.xml \;
+          find . -maxdepth 3 -iname "activity_main.xml" -exec cp {} app/src/main/res/layout/activity_main.xml \;
+
+          # 3. Kök build.gradle dosyasını oluştur
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath 'com.android.tools.build:gradle:8.1.1' }
+          }
+          allprojects {
+              repositories { google(); mavenCentral() }
+          }
+          EOF
+
+          # 4. app/build.gradle dosyasını oluştur (Derleme görevi için şart)
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.samed.panel'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.samed.panel"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          EOF
+
+          # 5. settings.gradle ve gradle.properties oluştur
+          echo "rootProject.name = 'Samed Panel'" > settings.gradle
+          echo "include ':app'" >> settings.gradle
           echo "android.useAndroidX=true" > gradle.properties
           echo "android.enableJetifier=true" >> gradle.properties
-          
-          # APK Derle
+
+          # 6. Wrapper oluştur ve APK derle
+          gradle wrapper --gradle-version 8.5
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew :app:assembleDebug --stacktrace
 
       - name: APK Yukle
         uses: actions/upload-artifact@v4
