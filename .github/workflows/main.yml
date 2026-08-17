@@ -14,9 +14,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Proje Yapısını Oluştur ve Derle
+      - name: Android SDK Kurulumu
+        uses: android-actions/setup-android@v3
+
+      - name: Proje Yapisini Kur
         run: |
-          # 1. Klasör yapılarını hazırla
+          # 1. Klasörleri oluştur
           mkdir -p app/src/main/java/com/samed/panel
           mkdir -p app/src/main/res/layout
 
@@ -26,18 +29,18 @@ jobs:
           find . -maxdepth 3 -iname "androidmanifest.xml" -exec cp {} app/src/main/AndroidManifest.xml \;
           find . -maxdepth 3 -iname "activity_main.xml" -exec cp {} app/src/main/res/layout/activity_main.xml \;
 
-          # 3. Kök build.gradle dosyasını oluştur
+          # 3. Kök build.gradle
           cat << 'EOF' > build.gradle
           buildscript {
               repositories { google(); mavenCentral() }
-              dependencies { classpath 'com.android.tools.build:gradle:8.1.1' }
+              dependencies { classpath 'com.android.tools.build:gradle:8.2.2' }
           }
           allprojects {
               repositories { google(); mavenCentral() }
           }
           EOF
 
-          # 4. app/build.gradle dosyasını oluştur (Derleme görevi için şart)
+          # 4. app/build.gradle
           cat << 'EOF' > app/build.gradle
           plugins {
               id 'com.android.application'
@@ -71,14 +74,17 @@ jobs:
           }
           EOF
 
-          # 5. settings.gradle ve gradle.properties oluştur
+          # 5. Ayarlar ve Yapılandırmalar
           echo "rootProject.name = 'Samed Panel'" > settings.gradle
           echo "include ':app'" >> settings.gradle
           echo "android.useAndroidX=true" > gradle.properties
           echo "android.enableJetifier=true" >> gradle.properties
 
-          # 6. Wrapper oluştur ve APK derle
-          gradle wrapper --gradle-version 8.5
+      - name: Gradle Wrapper Kur
+        run: gradle wrapper --gradle-version 8.2.1
+
+      - name: APK Derle
+        run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
 
